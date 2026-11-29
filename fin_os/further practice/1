@@ -1,0 +1,100 @@
+#!/bin/bash
+
+echo "1. Current Directory"
+pwd
+
+echo "2. List Files"
+ls
+
+echo "3. Create Directory"
+mkdir -p Demo
+
+echo "4. Create File"
+touch Demo/file.txt
+
+echo "5. Write into File"
+echo "Hello Linux" > Demo/file.txt
+
+echo "6. Display File Content"
+cat Demo/file.txt
+
+echo "7. Copy File"
+cp Demo/file.txt Demo/copy.txt
+
+echo "8. Rename File"
+mv Demo/copy.txt Demo/newfile.txt
+
+echo "9. List Directory"
+ls -l Demo
+
+echo "10. Delete File"
+rm Demo/newfile.txt
+
+echo "11. Remove Directory"
+rm -r Demo
+
+echo "All Operations Completed"
+
+
+#!/bin/bash
+
+echo "Enter directory name:"
+read dir
+
+if [ -d "$dir" ]; then
+
+    echo "Directory exists"
+
+    ls -ld "$dir"
+
+    chmod 755 "$dir"
+
+    echo "Directory permissions updated"
+
+    ls -ld "$dir"
+
+else
+    echo "Directory does not exist"
+fi
+
+
+#!/bin/bash
+
+echo "Enter file name:"
+read file
+
+if [ -f "$file" ]; then
+
+    echo "File exists"
+
+    ls -l "$file"
+
+    echo "Checking permissions..."
+
+    if [ -r "$file" ]; then
+        echo "File is readable"
+    else
+        echo "File is not readable"
+    fi
+
+    if [ -w "$file" ]; then
+        echo "File is writable"
+    else
+        echo "File is not writable"
+    fi
+
+    if [ -x "$file" ]; then
+        echo "File is executable"
+    else
+        echo "File is not executable"
+    fi
+
+    chmod 755 "$file"
+
+    echo "Permissions changed to 755"
+
+    ls -l "$file"
+
+else
+    echo "File does not exist"
+fi

@@ -1,0 +1,198 @@
+
+#include <iostream>
+#include <vector>
+using namespace std;
+
+// FIFO Page Replacement
+void FIFO(int pages[], int n, int f) {
+    int frames[100];
+    int pointer = 0, faults = 0, hits = 0;
+
+    for (int i = 0; i < f; i++)
+        frames[i] = -1;
+
+    for (int i = 0; i < n; i++) {
+        bool found = false;
+
+        for (int j = 0; j < f; j++) {
+            if (frames[j] == pages[i]) {
+                found = true;
+                break;
+            }
+        }
+
+        if (found)
+            hits++;
+        else {
+            frames[pointer] = pages[i];
+            pointer = (pointer + 1) % f;
+            faults++;
+        }
+
+        cout << "\nPage " << pages[i] << ": ";
+        for (int j = 0; j < f; j++)
+            cout << frames[j] << " ";
+
+        cout << (found ? " Hit" : " Fault");
+    }
+
+    cout << "\nPage Faults: " << faults;
+    cout << "\nPage Hits: " << hits << "\n";
+}
+
+// LRU Page Replacement
+void LRU(int pages[], int n, int f) {
+    int frames[100], lastUsed[100];
+    int faults = 0, hits = 0;
+
+    for (int i = 0; i < f; i++) {
+        frames[i] = -1;
+        lastUsed[i] = -1;
+    }
+
+    for (int i = 0; i < n; i++) {
+        bool found = false;
+
+        for (int j = 0; j < f; j++) {
+            if (frames[j] == pages[i]) {
+                found = true;
+                lastUsed[j] = i;
+                break;
+            }
+        }
+
+        if (found)
+            hits++;
+        else {
+            int pos = 0;
+
+            for (int j = 0; j < f; j++) {
+                if (frames[j] == -1) {
+                    pos = j;
+                    break;
+                }
+
+                if (lastUsed[j] < lastUsed[pos])
+                    pos = j;
+            }
+
+            frames[pos] = pages[i];
+            lastUsed[pos] = i;
+            faults++;
+        }
+
+        cout << "\nPage " << pages[i] << ": ";
+        for (int j = 0; j < f; j++)
+            cout << frames[j] << " ";
+
+        cout << (found ? " Hit" : " Fault");
+    }
+
+    cout << "\nPage Faults: " << faults;
+    cout << "\nPage Hits: " << hits << "\n";
+}
+
+// Optimal Page Replacement
+void Optimal(int pages[], int n, int f) {
+    int frames[100];
+    int faults = 0, hits = 0;
+
+    for (int i = 0; i < f; i++)
+        frames[i] = -1;
+
+    for (int i = 0; i < n; i++) {
+        bool found = false;
+
+        for (int j = 0; j < f; j++) {
+            if (frames[j] == pages[i]) {
+                found = true;
+                break;
+            }
+        }
+
+        if (found)
+            hits++;
+        else {
+            int pos = -1, farthest = i;
+
+            for (int j = 0; j < f; j++) {
+                if (frames[j] == -1) {
+                    pos = j;
+                    break;
+                }
+
+                int k;
+                for (k = i + 1; k < n; k++) {
+                    if (frames[j] == pages[k])
+                        break;
+                }
+
+                if (k == n) {
+                    pos = j;
+                    break;
+                }
+
+                if (k > farthest) {
+                    farthest = k;
+                    pos = j;
+                }
+            }+
+
+            frames[pos] = pages[i];
+            faults++;
+        }
+
+        cout << "\nPage " << pages[i] << ": ";
+        for (int j = 0; j < f; j++)
+            cout << frames[j] << " ";
+
+        cout << (found ? " Hit" : " Fault");
+    }
+
+    cout << "\nPage Faults: " << faults;
+    cout << "\nPage Hits: " << hits << "\n";
+}
+
+// Main Function
+int main() {
+    int n, f, choice;
+    int pages[100];
+
+    cout << "Enter number of pages: ";
+    cin >> n;
+
+    cout << "Enter reference string: ";
+    for (int i = 0; i < n; i++)
+        cin >> pages[i];
+
+    cout << "Enter number of frames: ";
+    cin >> f;
+
+    cout << "\n1. FIFO";
+    cout << "\n2. LRU";
+    cout << "\n3. Optimal";
+    cout << "\nEnter your choice: ";
+    cin >> choice;
+
+    switch (choice) {
+        case 1:
+            cout << "\nFIFO Page Replacement:";
+            FIFO(pages, n, f);
+            break;
+
+        case 2:
+            cout << "\nLRU Page Replacement:";
+            LRU(pages, n, f);
+            break;
+
+        case 3:
+            cout << "\nOptimal Page Replacement:";
+            Optimal(pages, n, f);
+            break;
+
+        default:
+            cout << "Invalid choice!";
+    }
+
+    return 0;
+}

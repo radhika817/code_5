@@ -2,88 +2,116 @@
 using namespace std;
 
 int main() {
-    int n = 3, m = 2;
+    int n, m;
 
-    int allocation[3][2] = {
-        {1, 0},
-        {0, 1},
-        {1, 1}
-    };
+    cout << "Enter number of processes: ";
+    cin >> n;
 
-    int maxNeed[3][2] = {
-        {2, 1},
-        {1, 2},
-        {2, 2}
-    };
+    cout << "Enter number of resources: ";
+    cin >> m;
 
-    int available[2] = {1, 1};
-    int need[3][2];
+    int alloc[10][10], max[10][10], need[10][10];
+    int avail[10], work[10], finish[10] = {0};
+    int safeSeq[10];
 
-    // Step 1: Calculate Need = Max - Allocation
-    for (int i = 0; i < n; i++) {
-        for (int j = 0; j < m; j++) {
-            need[i][j] = maxNeed[i][j] - allocation[i][j];
+    cout << "Enter Allocation Matrix:\n";
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < m; j++)
+            cin >> alloc[i][j];
+
+    cout << "Enter Maximum Matrix:\n";
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < m; j++)
+            cin >> max[i][j];
+
+    cout << "Enter Available Resources:\n";
+    for (int j = 0; j < m; j++)
+        cin >> avail[j];
+
+    // Calculate Need Matrix
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < m; j++)
+            need[i][j] = max[i][j] - alloc[i][j];
+
+    // Increase or decrease available resources
+    int choice, resource, amount;
+
+    cout << "\n1. Increase Available\n";
+    cout << "2. Decrease Available\n";
+    cout << "Enter choice: ";
+    cin >> choice;
+
+    cout << "Enter resource number (0 to " << m-1 << "): ";
+    cin >> resource;
+
+    cout << "Enter amount: ";
+    cin >> amount;
+
+    if (resource < 0 || resource >= m || amount < 0) {
+        cout << "Invalid input!";
+        return 0;
+    }
+
+    if (choice == 1) {
+        avail[resource] += amount;
+    }
+    else if (choice == 2) {
+        if (amount > avail[resource]) {
+            cout << "Cannot remove more than available!";
+            return 0;
         }
+        avail[resource] -= amount;
+    }
+    else {
+        cout << "Invalid choice!";
+        return 0;
     }
 
-    // Step 2: Increase Available resources
-    int add[2];
+    // Banker's Safety Algorithm
+    for (int j = 0; j < m; j++)
+        work[j] = avail[j];
 
-    cout << "Enter resources to add (A B): ";
-    cin >> add[0] >> add[1];
-
-    for (int j = 0; j < m; j++) {
-        available[j] += add[j];
-    }
-
-    cout << "\nUpdated Available: ";
-    for (int j = 0; j < m; j++) {
-        cout << available[j] << " ";
-    }
-
-    // Step 3: Apply Banker's Safety Algorithm
-    int work[2] = {available[0], available[1]};
-    int finish[3] = {0, 0, 0};
     int count = 0;
-
-    int safeSequence[3];
 
     while (count < n) {
         bool found = false;
 
         for (int i = 0; i < n; i++) {
+            if (finish[i] == 0) {
+                bool possible = true;
 
-            if (finish[i] == 0 &&
-                need[i][0] <= work[0] &&
-                need[i][1] <= work[1]) {
+                for (int j = 0; j < m; j++) {
+                    if (need[i][j] > work[j]) {
+                        possible = false;
+                        break;
+                    }
+                }
 
-                work[0] += allocation[i][0];
-                work[1] += allocation[i][1];
+                if (possible) {
+                    for (int j = 0; j < m; j++)
+                        work[j] += alloc[i][j];
 
-                finish[i] = 1;
-                safeSequence[count] = i;
-                count++;
-
-                found = true;
+                    safeSeq[count++] = i;
+                    finish[i] = 1;
+                    found = true;
+                }
             }
         }
 
-        if (!found) {
+        if (!found)
             break;
-        }
     }
 
-    // Step 4: Display result
     if (count == n) {
-        cout << "\n\nSystem is in SAFE state.";
-        cout << "\nSafe Sequence: ";
+        cout << "\nSystem is in SAFE state\n";
+        cout << "Safe Sequence: ";
 
-        for (int i = 0; i < n; i++) {
-            cout << "P" << safeSequence[i] << " ";
-        }
+        for (int i = 0; i < n; i++)
+            cout << "P" << safeSeq[i] << " ";
+
     }
     else {
-        cout << "\n\nSystem is in UNSAFE state.";
+        cout << "\nSystem is in UNSAFE state!";
     }
 
     return 0;

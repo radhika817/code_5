@@ -1,0 +1,111 @@
+
+#include <iostream>
+using namespace std;
+
+int main() {
+    int n, m;
+    int allocation[10][10], maximum[10][10];
+    int need[10][10], available[10], work[10];
+    bool finish[10] = {false};
+
+    cout << "Enter processes and resources: ";
+    cin >> n >> m;
+
+    cout << "Enter Allocation Matrix:\n";
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < m; j++)
+            cin >> allocation[i][j];
+
+    cout << "Enter Maximum Matrix:\n";
+    for (int i = 0; i < n; i++)
+        for (int j = 0; j < m; j++) {
+            cin >> maximum[i][j];
+            need[i][j] = maximum[i][j] - allocation[i][j];
+        }
+
+    cout << "Enter Available Resources:\n";
+    for (int j = 0; j < m; j++)
+        cin >> available[j];
+
+    int choice;
+    cout << "\n1. Increase Available";
+    cout << "\n2. Decrease Available";
+    cout << "\nEnter choice: ";
+    cin >> choice;
+
+    int change[10];
+
+    cout << "Enter resource change:\n";
+    for (int j = 0; j < m; j++) {
+        cin >> change[j];
+
+        if (change[j] < 0) {
+            cout << "Invalid resource change!";
+            return 0;
+        }
+
+        if (choice == 1)
+            available[j] += change[j];
+
+        else if (choice == 2) {
+            if (change[j] > available[j]) {
+                cout << "Cannot remove allocated resources!";
+                return 0;
+            }
+            available[j] -= change[j];
+        }
+        else {
+            cout << "Invalid choice!";
+            return 0;
+        }
+    }
+
+    // Initialize Work
+    for (int j = 0; j < m; j++)
+        work[j] = available[j];
+
+    int count = 0, safe[10];
+
+    // Safety Algorithm
+    while (count < n) {
+        bool found = false;
+
+        for (int i = 0; i < n; i++) {
+            if (!finish[i]) {
+                bool canRun = true;
+
+                for (int j = 0; j < m; j++) {
+                    if (need[i][j] > work[j]) {
+                        canRun = false;
+                        break;
+                    }
+                }
+
+                if (canRun) {
+                    for (int j = 0; j < m; j++)
+                        work[j] += allocation[i][j];
+
+                    safe[count++] = i;
+                    finish[i] = true;
+                    found = true;
+                }
+            }
+        }
+
+        if (!found)
+            break;
+    }
+
+    // Result
+    if (count == n) {
+        cout << "\nSystem is SAFE";
+        cout << "\nSafe Sequence: ";
+
+        for (int i = 0; i < n; i++)
+            cout << "P" << safe[i] << " ";
+    }
+    else
+        cout << "\nSystem is UNSAFE";
+
+    return 0;
+}

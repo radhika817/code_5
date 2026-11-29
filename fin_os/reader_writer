@@ -1,0 +1,120 @@
+
+#include <iostream>
+#include <pthread.h>
+#include <semaphore.h>
+#include <mutex>
+#include <condition_variable>
+using namespace std;
+
+// Shared resource
+int data = 0;
+int readers = 0;
+
+// Synchronization mechanisms
+sem_t wrt;
+mutex m;
+condition_variable cv;
+
+bool writing = false;
+
+// Reader function
+void* reader(void* arg) {
+
+    int id = *(int*)arg;
+
+    // Lock mutex
+    m.lock();
+
+    // Wait if writer is writing
+    cv.wait(m, [] {
+        return !writing;
+    });
+
+    readers++;
+
+    m.unlock();
+
+    // Read data
+    cout << "Reader " << id << " reading: " << data << endl;
+
+    // Lock mutex
+    m.lock();
+
+    readers--;
+
+    // If last reader, notify writer
+    if (readers == 0)
+        cv.notify_all();
+
+    m.unlock();
+
+    return NULL;
+}
+
+// Writer function
+void* writer(void* arg) {
+
+    int id = *(int*)arg;
+
+    // Wait for exclusive access
+    sem_wait(&wrt);
+
+    m.lock();
+
+    // Wait until all readers finish
+    cv.wait(m, [] {
+        return readers == 0;
+    });
+
+    writing = true;
+
+    m.unlock();
+
+    // Write data
+    data++;
+
+    cout << "Writer " << id << " writing: " << data << endl;
+
+    m.lock();
+
+    writing = false;
+
+    m.unlock();
+
+    // Release semaphore
+    sem_post(&wrt);
+
+    // Notify waiting readers
+    cv.notify_all();
+
+    return NULL;
+}
+
+int main() {
+
+    pthread_t r1, r2, w1, w2;
+
+    int a = 1, b = 2, c = 1, d = 2;
+
+    // Initialize semaphore
+    sem_init(&wrt, 0, 1);
+
+    // Create threads
+    pthread_create(&r1, NULL, reader, &a);
+    pthread_create(&r2, NULL, reader, &b);
+    pthread_create(&w1, NULL, writer, &c);
+    pthread_create(&w2, NULL, writer, &d);
+
+    // Wait for threads
+    pthread_join(r1, NULL);
+    pthread_join(r2, NULL);
+    pthread_join(w1, NULL);
+    pthread_join(w2, NULL);
+
+    // Destroy semaphore
+    sem_destroy(&wrt);
+
+    cout << "\nAll operations completed!" << endl;
+
+    return 0;
+}

@@ -1,0 +1,400 @@
+
+#include <iostream>
+#include <pthread.h>
+#include <semaphore.h>
+#include <mutex>
+#include <condition_variable>
+using namespace std;
+
+const int SIZE = 3;
+
+int buffer[SIZE];
+int in = 0, out = 0;
+
+sem_t emptySlots, fullSlots;
+
+mutex m;
+condition_variable cv;
+
+bool finished = false;
+
+// Producer
+void* producer(void* arg) {
+
+    for (int i = 1; i <= 5; i++) {
+
+        sem_wait(&emptySlots);
+
+        m.lock();
+
+        buffer[in] = i;
+        cout << "Produced: " << i << endl;
+
+        in = (in + 1) % SIZE;
+
+        m.unlock();
+
+        sem_post(&fullSlots);
+
+        cv.notify_one();
+    }
+
+    m.lock();
+    finished = true;
+    m.unlock();
+
+    cv.notify_all();
+
+    return NULL;
+}
+
+// Consumer
+void* consumer(void* arg) {
+
+    while (true) {
+
+        sem_wait(&fullSlots);
+
+        m.lock();
+
+        // No more items to consume
+        if (finished && in == out) {
+            m.unlock();
+            sem_post(&fullSlots);
+            break;
+        }
+
+        int item = buffer[out];
+
+        cout << "Consumed: " << item << endl;
+
+        out = (out + 1) % SIZE;
+
+        m.unlock();
+
+        sem_post(&emptySlots);
+
+        cv.notify_one();
+    }
+
+    return NULL;
+}
+
+int main() {
+
+    pthread_t t1, t2;
+
+    sem_init(&emptySlots, 0, SIZE);
+    sem_init(&fullSlots, 0, 0);
+
+    pthread_create(&t1, NULL, producer, NULL);
+    pthread_create(&t2, NULL, consumer, NULL);
+
+    pthread_join(t1, NULL);
+    pthread_join(t2, NULL);
+
+    sem_destroy(&emptySlots);
+    sem_destroy(&fullSlots);
+
+    cout << "All items processed!" << endl;
+
+    return 0;
+}
+
+
+//mutex
+
+#include <iostream>
+#include <thread>
+#include <mutex>
+using namespace std;
+
+int counter = 0;
+mutex mtx;
+
+void increment() {
+    for(int i = 0; i < 5; i++) {
+        mtx.lock();
+
+        counter++;
+        cout << "Counter: " << counter << endl;
+
+        mtx.unlock();
+    }
+}
+
+int main() {
+    thread t1(increment);
+    thread t2(increment);
+
+    t1.join();
+    t2.join();
+
+    cout << "Final Counter: " << counter;
+
+    return 0;
+}
+
+
+//semaphore 
+
+#include <iostream>
+#include <thread>
+#include <semaphore>
+#include <chrono>
+using namespace std;
+
+counting_semaphore<2> parking(2);
+
+void car(int id) {
+    cout << "Car " << id << " waiting\n";
+
+    parking.acquire();
+
+    cout << "Car " << id << " entered\n";
+
+    this_thread::sleep_for(chrono::seconds(2));
+
+    cout << "Car " << id << " left\n";
+
+    parking.release();
+}
+
+int main() {
+    thread t1(car, 1);
+    thread t2(car, 2);
+    thread t3(car, 3);
+    thread t4(car, 4);
+
+    t1.join();
+    t2.join();
+    t3.join();
+    t4.join();
+
+    return 0;
+}
+
+
+//condition variable
+
+
+#include <iostream>
+#include <thread>
+#include <mutex>
+#include <condition_variable>
+#include <chrono>
+using namespace std;
+
+int data = 0;
+bool ready = false;
+
+mutex mtx;
+condition_variable cv;
+
+void producer() {
+    for(int i = 1; i <= 5; i++) {
+        unique_lock<mutex> lock(mtx);
+
+        data = i;
+        ready = true;
+
+        cout << "Produced: " << data << endl;
+
+        cv.notify_one();
+
+        cv.wait(lock, [] { return !ready; });
+    }
+}
+
+void consumer() {
+    for(int i = 1; i <= 5; i++) {
+        unique_lock<mutex> lock(mtx);
+
+        cv.wait(lock, [] { return ready; });
+
+        cout << "Consumed: " << data << endl;
+
+        ready = false;
+
+        cv.notify_one();
+    }
+}
+
+int main() {
+    thread t1(producer);
+    thread t2(consumer);
+
+    t1.join();
+    t2.join();
+
+    return 0;
+}
+
+
+// reader writer 
+
+
+#include <iostream>
+#include <thread>
+#include <mutex>
+#include <semaphore>
+#include <condition_variable>
+using namespace std;
+
+// Shared data
+int data = 0;
+int readers = 0;
+
+// Mutex variables
+mutex mtx, wrt;
+
+// Semaphore variables
+counting_semaphore<1> sem(1);
+counting_semaphore<1> writeSem(1);
+
+// Condition variable variables
+mutex cvMutex;
+condition_variable cv;
+int cvReaders = 0;
+bool writing = false;
+
+
+// 1. READER WRITER USING MUTEX
+void mutexReader(int id) {
+    mtx.lock();
+    readers++;
+
+    if(readers == 1)
+        wrt.lock();
+
+    mtx.unlock();
+
+    cout << "Mutex Reader " << id << " reading: " << data << endl;
+
+    mtx.lock();
+    readers--;
+
+    if(readers == 0)
+        wrt.unlock();
+
+    mtx.unlock();
+}
+
+void mutexWriter(int id) {
+    wrt.lock();
+
+    data++;
+    cout << "Mutex Writer " << id << " writing: " << data << endl;
+
+    wrt.unlock();
+}
+
+
+// 2. READER WRITER USING SEMAPHORE
+void semReader(int id) {
+    sem.acquire();
+    readers++;
+
+    if(readers == 1)
+        writeSem.acquire();
+
+    sem.release();
+
+    cout << "Semaphore Reader " << id << " reading: " << data << endl;
+
+    sem.acquire();
+    readers--;
+
+    if(readers == 0)
+        writeSem.release();
+
+    sem.release();
+}
+
+void semWriter(int id) {
+    writeSem.acquire();
+
+    data++;
+    cout << "Semaphore Writer " << id << " writing: " << data << endl;
+
+    writeSem.release();
+}
+
+
+// 3. READER WRITER USING CONDITION VARIABLE
+void cvReader(int id) {
+    unique_lock<mutex> lock(cvMutex);
+
+    cv.wait(lock, [] { return !writing; });
+
+    cvReaders++;
+
+    lock.unlock();
+
+    cout << "Condition Reader " << id << " reading: " << data << endl;
+
+    lock.lock();
+
+    cvReaders--;
+
+    if(cvReaders == 0)
+        cv.notify_all();
+}
+
+void cvWriter(int id) {
+    unique_lock<mutex> lock(cvMutex);
+
+    cv.wait(lock, [] { return !writing && cvReaders == 0; });
+
+    writing = true;
+
+    lock.unlock();
+
+    data++;
+    cout << "Condition Writer " << id << " writing: " << data << endl;
+
+    lock.lock();
+
+    writing = false;
+
+    cv.notify_all();
+}
+
+
+// MAIN FUNCTION
+int main() {
+
+    cout << "\n--- MUTEX ---\n";
+
+    thread t1(mutexReader, 1);
+    thread t2(mutexReader, 2);
+    thread t3(mutexWriter, 1);
+
+    t1.join();
+    t2.join();
+    t3.join();
+
+
+    cout << "\n--- SEMAPHORE ---\n";
+
+    thread t4(semReader, 1);
+    thread t5(semReader, 2);
+    thread t6(semWriter, 1);
+
+    t4.join();
+    t5.join();
+    t6.join();
+
+
+    cout << "\n--- CONDITION VARIABLE ---\n";
+
+    thread t7(cvReader, 1);
+    thread t8(cvReader, 2);
+    thread t9(cvWriter, 1);
+
+    t7.join();
+    t8.join();
+    t9.join();
+
+    return 0;
+}

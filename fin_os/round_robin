@@ -1,0 +1,287 @@
+
+#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <iomanip>
+using namespace std;
+
+struct Process {
+    int id, at, bt, ct, tat, wt, rem;
+};
+
+void RoundRobin(vector<Process> p, int tq) {
+    int n = p.size();
+    int time = 0, completed = 0;
+
+    sort(p.begin(), p.end(), [](Process a, Process b) {
+        return a.at < b.at;
+    });
+
+    while (completed < n) {
+        bool found = false;
+
+        for (int i = 0; i < n; i++) {
+            if (p[i].rem > 0 && p[i].at <= time) {
+                found = true;
+
+                if (p[i].rem > tq) {
+                    time += tq;
+                    p[i].rem -= tq;
+                }
+                else {
+                    time += p[i].rem;
+                    p[i].rem = 0;
+
+                    p[i].ct = time;
+                    p[i].tat = p[i].ct - p[i].at;
+                    p[i].wt = p[i].tat - p[i].bt;
+
+                    completed++;
+                }
+            }
+        }
+
+        if (!found)
+            time++;
+    }
+
+    cout << "\nProcess\tAT\tBT\tCT\tTAT\tWT\n";
+
+    for (int i = 0; i < n; i++) {
+        cout << "P" << p[i].id << "\t"
+             << p[i].at << "\t"
+             << p[i].bt << "\t"
+             << p[i].ct << "\t"
+             << p[i].tat << "\t"
+             << p[i].wt << endl;
+    }
+}
+
+int main() {
+    int n, tq;
+
+    cout << "Enter number of processes: ";
+    cin >> n;
+
+    vector<Process> p(n);
+
+    for (int i = 0; i < n; i++) {
+        p[i].id = i + 1;
+
+        cout << "Enter AT and BT for P" << i + 1 << ": ";
+        cin >> p[i].at >> p[i].bt;
+
+        p[i].rem = p[i].bt;
+    }
+
+    cout << "Enter Time Quantum: ";
+    cin >> tq;
+
+    RoundRobin(p, tq);
+
+    return 0;
+}
+
+
+
+#include <iostream>
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+struct Process {
+    int id, at, bt, ct, tat, wt;
+};
+
+void FCFS(vector<Process> p) {
+    int n = p.size();
+
+    sort(p.begin(), p.end(), [](Process a, Process b) {
+        return a.at < b.at;
+    });
+
+    int time = 0;
+
+    for (int i = 0; i < n; i++) {
+
+        if (time < p[i].at)
+            time = p[i].at;
+
+        time += p[i].bt;
+
+        p[i].ct = time;
+        p[i].tat = p[i].ct - p[i].at;
+        p[i].wt = p[i].tat - p[i].bt;
+    }
+
+    cout << "\nProcess\tAT\tBT\tCT\tTAT\tWT\n";
+
+    for (int i = 0; i < n; i++) {
+        cout << "P" << p[i].id << "\t"
+             << p[i].at << "\t"
+             << p[i].bt << "\t"
+             << p[i].ct << "\t"
+             << p[i].tat << "\t"
+             << p[i].wt << endl;
+    }
+}
+
+int main() {
+    int n;
+
+    cout << "Enter number of processes: ";
+    cin >> n;
+
+    vector<Process> p(n);
+
+    for (int i = 0; i < n; i++) {
+        p[i].id = i + 1;
+
+        cout << "Enter AT and BT for P" << i + 1 << ": ";
+        cin >> p[i].at >> p[i].bt;
+    }
+
+    FCFS(p);
+
+    return 0;
+}
+
+
+#include <iostream>
+#include <vector>
+using namespace std;
+
+struct Process {
+    int id, at, bt, ct, tat, wt;
+};
+
+void SJF(vector<Process> p) {
+    int n = p.size();
+    int time = 0, completed = 0;
+    vector<bool> done(n, false);
+
+    while (completed < n) {
+        int idx = -1;
+
+        for (int i = 0; i < n; i++) {
+            if (!done[i] && p[i].at <= time) {
+                if (idx == -1 || p[i].bt < p[idx].bt) {
+                    idx = i;
+                }
+            }
+        }
+
+        if (idx == -1) {
+            time++;
+            continue;
+        }
+
+        time += p[idx].bt;
+        p[idx].ct = time;
+        p[idx].tat = p[idx].ct - p[idx].at;
+        p[idx].wt = p[idx].tat - p[idx].bt;
+
+        done[idx] = true;
+        completed++;
+    }
+
+    cout << "\nProcess\tAT\tBT\tCT\tTAT\tWT\n";
+
+    for (int i = 0; i < n; i++) {
+        cout << "P" << p[i].id << "\t"
+             << p[i].at << "\t"
+             << p[i].bt << "\t"
+             << p[i].ct << "\t"
+             << p[i].tat << "\t"
+             << p[i].wt << endl;
+    }
+}
+
+int main() {
+    int n;
+    cout << "Enter number of processes: ";
+    cin >> n;
+
+    vector<Process> p(n);
+
+    for (int i = 0; i < n; i++) {
+        p[i].id = i + 1;
+        cout << "Enter AT and BT for P" << i + 1 << ": ";
+        cin >> p[i].at >> p[i].bt;
+    }
+
+    SJF(p);
+    return 0;
+}
+
+
+#include <iostream>
+#include <vector>
+using namespace std;
+
+struct Process {
+    int id, at, bt, ct, tat, wt, rem;
+};
+
+void SRTF(vector<Process> p) {
+    int n = p.size();
+    int time = 0, completed = 0;
+
+    while (completed < n) {
+        int idx = -1;
+
+        for (int i = 0; i < n; i++) {
+            if (p[i].at <= time && p[i].rem > 0) {
+                if (idx == -1 || p[i].rem < p[idx].rem) {
+                    idx = i;
+                }
+            }
+        }
+
+        if (idx == -1) {
+            time++;
+            continue;
+        }
+
+        p[idx].rem--;
+        time++;
+
+        if (p[idx].rem == 0) {
+            p[idx].ct = time;
+            p[idx].tat = p[idx].ct - p[idx].at;
+            p[idx].wt = p[idx].tat - p[idx].bt;
+            completed++;
+        }
+    }
+
+    cout << "\nProcess\tAT\tBT\tCT\tTAT\tWT\n";
+
+    for (int i = 0; i < n; i++) {
+        cout << "P" << p[i].id << "\t"
+             << p[i].at << "\t"
+             << p[i].bt << "\t"
+             << p[i].ct << "\t"
+             << p[i].tat << "\t"
+             << p[i].wt << endl;
+    }
+}
+
+int main() {
+    int n;
+    cout << "Enter number of processes: ";
+    cin >> n;
+
+    vector<Process> p(n);
+
+    for (int i = 0; i < n; i++) {
+        p[i].id = i + 1;
+
+        cout << "Enter AT and BT for P" << i + 1 << ": ";
+        cin >> p[i].at >> p[i].bt;
+
+        p[i].rem = p[i].bt;
+    }
+
+    SRTF(p);
+    return 0;
+}

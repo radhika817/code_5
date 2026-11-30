@@ -1,0 +1,130 @@
+
+#include <iostream>
+using namespace std;
+
+int main() {
+    int n, m;
+    int block[20], process[20];
+    int alloc[20];
+
+    cout << "Enter number of memory blocks: ";
+    cin >> n;
+
+    cout << "Enter block sizes:\n";
+    for (int i = 0; i < n; i++) {
+        cin >> block[i];
+    }
+
+    cout << "Enter number of processes: ";
+    cin >> m;
+
+    cout << "Enter process sizes:\n";
+    for (int i = 0; i < m; i++) {
+        cin >> process[i];
+    }
+
+    // 1. First Fit
+    int b1[20];
+    for (int i = 0; i < n; i++)
+        b1[i] = block[i];
+
+    for (int i = 0; i < m; i++) {
+        alloc[i] = -1;
+
+        for (int j = 0; j < n; j++) {
+            if (b1[j] >= process[i]) {
+                alloc[i] = j;
+                b1[j] -= process[i];
+                break;
+            }
+        }
+    }
+
+    cout << "\n--- First Fit ---\n";
+    cout << "Process\tSize\tBlock\n";
+
+    for (int i = 0; i < m; i++) {
+        cout << "P" << i + 1 << "\t" << process[i] << "\t";
+
+        if (alloc[i] != -1)
+            cout << alloc[i] + 1;
+        else
+            cout << "Not Allocated";
+
+        cout << endl;
+    }
+
+    // 2. Best Fit
+    int b2[20];
+    for (int i = 0; i < n; i++)
+        b2[i] = block[i];
+
+    for (int i = 0; i < m; i++) {
+        alloc[i] = -1;
+        int best = -1;
+
+        for (int j = 0; j < n; j++) {
+            if (b2[j] >= process[i]) {
+                if (best == -1 || b2[j] < b2[best])
+                    best = j;
+            }
+        }
+
+        if (best != -1) {
+            alloc[i] = best;
+            b2[best] -= process[i];
+        }
+    }
+
+    cout << "\n--- Best Fit ---\n";
+    cout << "Process\tSize\tBlock\n";
+
+    for (int i = 0; i < m; i++) {
+        cout << "P" << i + 1 << "\t" << process[i] << "\t";
+
+        if (alloc[i] != -1)
+            cout << alloc[i] + 1;
+        else
+            cout << "Not Allocated";
+
+        cout << endl;
+    }
+
+    // 3. Worst Fit
+    int b3[20];
+    for (int i = 0; i < n; i++)
+        b3[i] = block[i];
+
+    for (int i = 0; i < m; i++) {
+        alloc[i] = -1;
+        int worst = -1;
+
+        for (int j = 0; j < n; j++) {
+            if (b3[j] >= process[i]) {
+                if (worst == -1 || b3[j] > b3[worst])
+                    worst = j;
+            }
+        }
+
+        if (worst != -1) {
+            alloc[i] = worst;
+            b3[worst] -= process[i];
+        }
+    }
+
+    cout << "\n--- Worst Fit ---\n";
+    cout << "Process\tSize\tBlock\n";
+
+    for (int i = 0; i < m; i++) {
+        cout << "P" << i + 1 << "\t" << process[i] << "\t";
+
+        if (alloc[i] != -1)
+            cout << alloc[i] + 1;
+        else
+            cout << "Not Allocated";
+
+        cout << endl;
+    }
+
+    return 0;
+}
